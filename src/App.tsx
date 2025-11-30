@@ -1,35 +1,80 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import React from "react";
+import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import { useKeycloak } from "@react-keycloak/web";
+import PrivateRoute from "./components/ProtectedRoute"; // renamed for clarity
+import Profile from "./pages/Profile";
+import Home from "./pages/Home";
+import "./App.css";
 
-function App() {
-  const [count, setCount] = useState(0)
+const App: React.FC = () => {
+  const { keycloak, initialized } = useKeycloak();
+  // Wait for Keycloak initialization
+  if (!initialized) {
+    return <div style={{ padding: 20 }}>Loading Keycloak...</div>;
+  }
 
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
-}
+    <BrowserRouter>
+      <nav style={navStyle}>
+        <Link style={linkStyle} to="/">
+          Dashboard
+        </Link>
+        <Link style={linkStyle} to="/profile">
+          Profile
+        </Link>
 
-export default App
+        {!keycloak.authenticated ? (
+          <button style={btnStyle} onClick={() => keycloak.login()}>
+            Login
+          </button>
+        ) : (
+          <button
+            style={btnStyle}
+            onClick={() =>
+              keycloak.logout({ redirectUri: window.location.origin })
+            }
+          >
+            Logout
+          </button>
+        )}
+      </nav>
+
+      <Routes>
+        {/* Public Route */}
+        <Route path="/" element={<Home />} />
+
+        {/* Protected Route */}
+        <Route
+          path="/profile"
+          element={
+            <PrivateRoute>
+              <Profile />
+            </PrivateRoute>
+          }
+        />
+      </Routes>
+    </BrowserRouter>
+  );
+};
+
+const navStyle = {
+  display: "flex",
+  gap: "20px",
+  padding: "10px 20px",
+  background: "#f4f4f4",
+  marginBottom: "20px",
+};
+
+const linkStyle = {
+  textDecoration: "none",
+  color: "#333",
+  fontWeight: "bold",
+};
+
+const btnStyle = {
+  marginLeft: "auto",
+  padding: "6px 12px",
+  cursor: "pointer",
+};
+
+export default App;
